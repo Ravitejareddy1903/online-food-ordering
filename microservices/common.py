@@ -108,11 +108,13 @@ def init_db():
         from werkzeug.security import generate_password_hash
 
         admin_email = os.environ.get("ADMIN_EMAIL", "admin@ravifood.local")
-        admin_pw = os.environ.get("ADMIN_PASSWORD", "admin123")
+        admin_hash = os.environ.get("ADMIN_PASSWORD_HASH")
+        if not admin_hash:
+            admin_hash = generate_password_hash(os.environ.get("ADMIN_PASSWORD", "admin123"))
         conn.execute(
-            "INSERT OR IGNORE INTO users(name,email,password_hash,role,created_at)"
-            " VALUES(?,?,?,?,?)",
-            ("Restaurant Admin", admin_email, generate_password_hash(admin_pw), "admin", now()),
+            "INSERT INTO users(name,email,password_hash,role,created_at) VALUES(?,?,?,?,?)"
+            " ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash, role='admin'",
+            ("Restaurant Admin", admin_email, admin_hash, "admin", now()),
         )
 
 
