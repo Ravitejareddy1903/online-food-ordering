@@ -161,26 +161,31 @@ body.cartbar-on .fab-menu{bottom:96px}
 .cat-row .cnt{background:#fff1e2;color:var(--orange2);border-radius:999px;padding:2px 11px;font-size:13px;font-weight:800}
 .cat-row.on{color:var(--orange2)}
 /* sticky cart bar */
-.cartbar{position:fixed;left:50%;transform:translateX(-50%) translateY(140%);bottom:20px;z-index:65;width:min(560px,calc(100% - 28px));background:#1c1917;color:#fff;border-radius:18px;padding:14px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 14px 36px rgba(0,0,0,.35);transition:transform .28s}
-.cartbar.show{transform:translateX(-50%) translateY(0)}
+.cartbar{visibility:hidden;opacity:0;pointer-events:none;position:fixed;left:50%;transform:translateX(-50%) translateY(140%);bottom:20px;z-index:65;width:min(560px,calc(100% - 28px));background:#1c1917;color:#fff;border-radius:18px;padding:14px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 14px 36px rgba(0,0,0,.35);transition:transform .28s,opacity .28s,visibility .28s}
+.cartbar.show{visibility:visible;opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
 .cartbar b{font-size:17px}.cartbar .muted{color:#d6d3d1}
 .cartbar button{margin-left:auto;white-space:nowrap}
 @media(max-width:760px){
-  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-  body.cartbar-on{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
-  .hwrap{padding:8px 12px;gap:10px}
-  .logo{width:40px;height:40px;font-size:20px;border-radius:13px}
-  h1{font-size:17px}.by{display:none}
-  nav{margin-left:auto;gap:6px}nav .ghost{display:none}
-  nav button{padding:9px 12px;font-size:13px}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  body.cartbar-on{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
+  header{position:static}
+  .hwrap{padding:10px 12px 12px;gap:8px 10px;flex-wrap:wrap}
+  .logo{width:38px;height:38px;font-size:19px;border-radius:12px}
+  h1{font-size:17px;white-space:nowrap}.by{display:none}
+  nav{margin-left:auto;gap:6px;flex-wrap:nowrap}nav .ghost{display:none}
+  nav button{min-height:44px;padding:8px 12px;font-size:13px;white-space:nowrap}
+  .cart-label{display:none}
   .hsearch{order:3;flex:1 1 100%;max-width:none}
-  .hsearch input{min-height:46px;font-size:16px}
-  main{padding:12px 12px 28px}
-  .hero{padding:22px 18px;border-radius:20px;margin-bottom:14px}
-  .hero h2{font-size:24px}.hero p{font-size:14px}
-  .hero:after{font-size:54px;right:10px;top:auto;bottom:-8px;transform:none;opacity:.22}
-  .hero-search{display:block}.hero-search input{min-height:50px}
-  .hero-stats{gap:16px}.hero-stats b{font-size:17px}
+  .hsearch input{min-height:46px;font-size:16px;padding-top:10px;padding-bottom:10px}
+  main{padding:12px 12px 28px;scroll-margin-top:12px}
+  .hero{padding:18px 16px 16px;border-radius:20px;margin-bottom:14px}
+  .hero h2{font-size:22px}.hero p{font-size:13.5px;margin-bottom:12px}
+  .hero .pill{margin-bottom:8px}
+  .hero:after{font-size:44px;right:8px;top:auto;bottom:-6px;transform:none;opacity:.18}
+  .hero-search{display:none}
+  .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .hero-stats b{font-size:16px}.hero-stats span{font-size:10.5px;line-height:1.25;display:block}
+  .veg-row{padding-right:118px}
   .grid{grid-template-columns:repeat(2,1fr);gap:12px}
   .card-body{padding:11px 12px 13px}.card-body h3{font-size:15px;line-height:1.3;min-height:39px}
   .desc{display:none}.price{font-size:17px}
@@ -191,13 +196,13 @@ body.cartbar-on .fab-menu{bottom:96px}
   .panel{padding:20px 16px}
   .cart-item{gap:10px}.cart-item img{width:52px;height:52px}
   #checkoutBox button{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;min-height:54px}
-  .fab-menu{right:14px;bottom:calc(76px + env(safe-area-inset-bottom));padding:12px 20px}
-  body.cartbar-on .fab-menu{bottom:calc(152px + env(safe-area-inset-bottom))}
-  .cartbar{bottom:calc(72px + env(safe-area-inset-bottom));padding:12px 14px}
+  .fab-menu{right:12px;bottom:calc(84px + env(safe-area-inset-bottom));padding:10px 16px;min-height:44px;font-size:14px}
+  body.cartbar-on .fab-menu{bottom:calc(160px + env(safe-area-inset-bottom))}
+  .cartbar{bottom:calc(80px + env(safe-area-inset-bottom));padding:12px 14px}
   .sheet{border-radius:22px 22px 0 0}
   .cat-row{min-height:52px}
-  .mnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:60;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-  .mnav button{flex:1;background:none;box-shadow:none;color:var(--muted);font-size:11px;font-weight:600;padding:6px 2px;border-radius:12px;min-height:52px}
+  .mnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:90;min-height:64px;align-items:stretch;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .mnav button{flex:1;background:none;box-shadow:none;color:var(--muted);font-size:11px;font-weight:600;padding:6px 2px;border-radius:12px;min-height:54px;line-height:1.3}
   .mnav button span{display:block;font-size:20px}
   .mnav button.on{color:var(--orange2);background:#fff1e2}
   footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -216,7 +221,7 @@ body.cartbar-on .fab-menu{bottom:96px}
     <button class="ghost small" onclick="show('track')">📍 Track</button>
     <button class="ghost small" onclick="show('notes')">🔔</button>
     <button class="ghost small" id="adminBtn" style="display:none" onclick="show('admin')">Restaurant</button>
-    <button class="small" onclick="show('cart')">🛒 Cart<span class="badge" id="cartCount">0</span></button>
+    <button class="small" onclick="show('cart')">🛒<span class="cart-label"> Cart</span><span class="badge" id="cartCount">0</span></button>
     <button class="small" id="authBtn" onclick="show('auth')">Login</button>
   </nav>
 </div></header>
@@ -332,7 +337,7 @@ async function auth(){try{const body={email:$('email').value,password:$('passwor
   token=d.token;localStorage.setItem('token',token);user=d.user;paintUser();
   toast('Welcome, '+user.name+'! 🎉');show('menu');syncCart();
  }catch(e){toast(e.message)}}
-function paintUser(){$('authBtn').textContent=user?('Logout ('+user.name.split(' ')[0]+')'):'Login';
+function paintUser(){$('authBtn').textContent=user?'Logout':'Login';$('authBtn').title=user?user.name:'';
   $('authBtn').onclick=user?logout:()=>show('auth');
   $('adminBtn').style.display=user&&user.role==='admin'?'':'none';}
 async function logout(){try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
