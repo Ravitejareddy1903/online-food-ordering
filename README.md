@@ -9,6 +9,14 @@ checkout, order tracking, a restaurant/admin view, and notifications.
 
 Built by **CHITTEM REDDY RAVI TEJA REDDY (URK24CS6015)**.
 
+## Live demo
+
+**Try it:** https://online-food-ordering-eyie.onrender.com
+
+Free hosting sleeps when idle — first open can take ~1 minute to wake up.
+
+![Scan to open Ravi's Kitchen](assets/share-card.png)
+
 ## Architecture
 
 ```
@@ -36,8 +44,7 @@ status flow `placed → accepted → preparing → ready → out for delivery �
 delivered` (plus rejected / payment_failed), restaurant/admin view to
 accept and advance orders, per-user notifications list.
 
-**Demo restaurant login:** `admin@ravifood.local` / `admin123`
-(change with `ADMIN_EMAIL` / `ADMIN_PASSWORD` env vars before sharing widely).
+**Restaurant/admin login:** set via `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` env vars (see `render.yaml`).
 
 ## Run locally
 
