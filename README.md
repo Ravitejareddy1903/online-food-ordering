@@ -2,7 +2,7 @@
 
 Full-stack-feeling college project: **8 Flask microservices + API gateway**,
 a mobile-friendly web UI, user accounts, persistent SQLite storage, cart,
-checkout, order tracking, a restaurant/admin view, and notifications.
+checkout, a live order-tracking page, a restaurant/admin view, and notifications.
 
 > 💳 **Payments are SIMULATED** (success/failure switch in the UI).
 > No real money is charged — never enter card or bank details.
@@ -15,7 +15,7 @@ Built by **CHITTEM REDDY RAVI TEJA REDDY (URK24CS6015)**.
 
 Free hosting sleeps when idle — first open can take ~1 minute to wake up.
 
-![Scan to open Ravi's Kitchen](assets/share-card.png)
+![Scan to open Ravi's Kitchen](assets/share-qr.svg)
 
 ## Architecture
 
@@ -37,10 +37,13 @@ Browser ──► API Gateway (public, $PORT) ──► User service        127.
 - `monolithic/` — the original single-file version, kept for comparison
   (monolithic vs microservices is a good viva talking point).
 
-**Features:** register/login (hashed passwords + bearer token), 16-item menu
-across 9 categories (veg/non-veg), per-user persistent cart, checkout with
+**Features:** register/login (hashed passwords + bearer token), 28-item menu
+across 10 categories (veg/non-veg) with food photos (Unsplash, emoji
+fallback if a photo fails to load), per-user persistent cart, checkout with
 delivery address, simulated payment success/failure, per-user order history,
-status flow `placed → accepted → preparing → ready → out for delivery →
+a dedicated Track Order page auto-refreshing live status every 5 seconds
+(stepper, driver, address, items, total, last-updated; checkout lands
+straight on it), status flow `placed → accepted → preparing → ready → out for delivery →
 delivered` (plus rejected / payment_failed), restaurant/admin view to
 accept and advance orders, per-user notifications list.
 

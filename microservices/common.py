@@ -16,23 +16,63 @@ DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "data", "app.db"))
 _lock = threading.Lock()
 
 MENU_ITEMS = [
-    # id, name, category, price (INR), description, veg, emoji
-    (1, "Veg Burger", "Burgers", 80, "Crispy veg patty, cheese, house sauce", 1, "🍔"),
-    (2, "Paneer Pizza", "Pizza", 180, "Paneer tikka, capsicum, mozzarella", 1, "🍕"),
-    (3, "French Fries", "Sides", 70, "Golden fries with peri-peri sprinkle", 1, "🍟"),
-    (4, "Chicken Burger", "Burgers", 120, "Grilled chicken, lettuce, mayo", 0, "🍔"),
-    (5, "Margherita Pizza", "Pizza", 150, "Tomato, basil, mozzarella", 1, "🍕"),
-    (6, "Chicken Biryani", "Mains", 220, "Hyderabadi dum biryani with raita", 0, "🍗"),
-    (7, "Veg Biryani", "Mains", 160, "Seasonal vegetables, saffron rice", 1, "🍚"),
-    (8, "Paneer Butter Masala", "Mains", 190, "Creamy tomato gravy, paneer cubes", 1, "🍛"),
-    (9, "Butter Naan (2 pc)", "Breads", 60, "Tandoor naan brushed with butter", 1, "🫓"),
-    (10, "Masala Dosa", "South Indian", 90, "Crisp dosa, potato masala, chutney + sambar", 1, "🥞"),
-    (11, "Idli Sambar (4 pc)", "South Indian", 60, "Soft idlis with sambar and chutney", 1, "🍽️"),
-    (12, "Hakka Noodles", "Chinese", 140, "Wok-tossed noodles, crunchy vegetables", 1, "🍜"),
-    (13, "Chilli Chicken", "Chinese", 210, "Batter-fried chicken, chilli-garlic sauce", 0, "🌶️"),
-    (14, "Cold Coffee", "Beverages", 99, "Blended cold coffee with ice cream scoop", 1, "🧋"),
-    (15, "Sweet Lassi", "Beverages", 70, "Thick Punjabi-style sweet lassi", 1, "🥛"),
-    (16, "Gulab Jamun (4 pc)", "Desserts", 80, "Warm gulab jamun with syrup", 1, "🍮"),
+    # id, name, category, price (INR), description, veg, emoji, image_url (Unsplash)
+    (1, 'Veg Burger', 'Burgers', 80, 'Crispy veg patty, cheese, house sauce', 1, '🍔',
+     'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80&auto=format&fit=crop'),
+    (2, 'Paneer Pizza', 'Pizza', 180, 'Paneer tikka, capsicum, mozzarella', 1, '🍕',
+     'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&q=80&auto=format&fit=crop'),
+    (3, 'French Fries', 'Sides', 70, 'Golden fries with peri-peri sprinkle', 1, '🍟',
+     'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=800&q=80&auto=format&fit=crop'),
+    (4, 'Chicken Burger', 'Burgers', 120, 'Grilled chicken, lettuce, mayo', 0, '🍔',
+     'https://images.unsplash.com/photo-1606755962773-d324e0a13086?w=800&q=80&auto=format&fit=crop'),
+    (5, 'Margherita Pizza', 'Pizza', 150, 'Tomato, basil, mozzarella', 1, '🍕',
+     'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800&q=80&auto=format&fit=crop'),
+    (6, 'Chicken Biryani', 'Mains', 220, 'Hyderabadi dum biryani with raita', 0, '🍗',
+     'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=800&q=80&auto=format&fit=crop'),
+    (7, 'Veg Biryani', 'Mains', 160, 'Seasonal vegetables, saffron rice', 1, '🍚',
+     'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&q=80&auto=format&fit=crop'),
+    (8, 'Paneer Butter Masala', 'Mains', 190, 'Creamy tomato gravy, paneer cubes', 1, '🍛',
+     'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=800&q=80&auto=format&fit=crop'),
+    (9, 'Butter Naan (2 pc)', 'Breads', 60, 'Tandoor naan brushed with butter', 1, '🫓',
+     'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=800&q=80&auto=format&fit=crop'),
+    (10, 'Masala Dosa', 'South Indian', 90, 'Crisp dosa, potato masala, chutney + sambar', 1, '🥞',
+     'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=800&q=80&auto=format&fit=crop'),
+    (11, 'Idli Sambar (4 pc)', 'South Indian', 60, 'Soft idlis with sambar and chutney', 1, '🍽️',
+     'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=800&q=80&auto=format&fit=crop'),
+    (12, 'Hakka Noodles', 'Chinese', 140, 'Wok-tossed noodles, crunchy vegetables', 1, '🍜',
+     'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=800&q=80&auto=format&fit=crop'),
+    (13, 'Chilli Chicken', 'Chinese', 210, 'Batter-fried chicken, chilli-garlic sauce', 0, '🌶️',
+     'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=800&q=80&auto=format&fit=crop'),
+    (14, 'Cold Coffee', 'Beverages', 99, 'Blended cold coffee with ice cream scoop', 1, '🧋',
+     'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=800&q=80&auto=format&fit=crop'),
+    (15, 'Sweet Lassi', 'Beverages', 70, 'Thick Punjabi-style sweet lassi', 1, '🥛',
+     'https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=800&q=80&auto=format&fit=crop'),
+    (16, 'Gulab Jamun (4 pc)', 'Desserts', 80, 'Warm gulab jamun with syrup', 1, '🍮',
+     'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?w=800&q=80&auto=format&fit=crop'),
+    (17, 'Cheese Burst Pizza', 'Pizza', 240, 'Loaded mozzarella, oregano, chilli flakes', 1, '🍕',
+     'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&q=80&auto=format&fit=crop'),
+    (18, 'Peri Peri Chicken Wings', 'Starters', 230, 'Spicy peri-peri glaze, mint dip', 0, '🍗',
+     'https://images.unsplash.com/photo-1527477396000-e27163b481c2?w=800&q=80&auto=format&fit=crop'),
+    (19, 'Paneer Tikka', 'Starters', 200, 'Char-grilled paneer, capsicum, onion', 1, '🧀',
+     'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=800&q=80&auto=format&fit=crop'),
+    (20, 'Samosa (2 pc)', 'Starters', 60, 'Crisp pastry, spiced potato-pea filling', 1, '🥟',
+     'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800&q=80&auto=format&fit=crop'),
+    (21, 'Butter Chicken', 'Mains', 280, 'Creamy tomato makhani, tandoori chicken', 0, '🍛',
+     'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=800&q=80&auto=format&fit=crop'),
+    (22, 'Veg Thali', 'Mains', 200, 'Dal, sabzi, roti, rice, papad and sweet', 1, '🍱',
+     'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80&auto=format&fit=crop'),
+    (23, 'Grilled Sandwich', 'Sides', 110, 'Triple-layer veg sandwich, mint chutney', 1, '🥪',
+     'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=800&q=80&auto=format&fit=crop'),
+    (24, 'Masala Maggi', 'Chinese', 110, 'Street-style masala noodles, veggies', 1, '🍜',
+     'https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=800&q=80&auto=format&fit=crop'),
+    (25, 'Veg Fried Rice', 'Chinese', 150, 'Smoky wok rice, crunchy vegetables', 1, '🍚',
+     'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=800&q=80&auto=format&fit=crop'),
+    (26, 'Chicken Fried Rice', 'Chinese', 190, 'Egg and chicken wok rice, spring onion', 0, '🍚',
+     'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800&q=80&auto=format&fit=crop'),
+    (27, 'Fresh Lime Soda', 'Beverages', 60, 'Sweet-salted lime soda, mint', 1, '🍋',
+     'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800&q=80&auto=format&fit=crop'),
+    (28, 'Brownie Sundae', 'Desserts', 140, 'Warm brownie, vanilla ice cream, chocolate sauce', 1, '🍨',
+     'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=800&q=80&auto=format&fit=crop'),
 ]
 
 ORDER_FLOW = ["placed", "accepted", "preparing", "ready", "out_for_delivery", "delivered"]
@@ -79,7 +119,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS menu_items(
                 id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL,
                 price INTEGER NOT NULL, description TEXT, veg INTEGER NOT NULL DEFAULT 1,
-                emoji TEXT, available INTEGER NOT NULL DEFAULT 1);
+                emoji TEXT, image_url TEXT, available INTEGER NOT NULL DEFAULT 1);
             CREATE TABLE IF NOT EXISTS cart_items(
                 user_id INTEGER NOT NULL, item_id INTEGER NOT NULL, quantity INTEGER NOT NULL,
                 PRIMARY KEY(user_id, item_id));
@@ -99,9 +139,18 @@ def init_db():
                 user_id INTEGER, customer TEXT, message TEXT NOT NULL, created_at TEXT NOT NULL);
             """
         )
+        # Migrate DBs created before image_url existed (e.g. live Render DB).
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(menu_items)")}
+        if "image_url" not in cols:
+            conn.execute("ALTER TABLE menu_items ADD COLUMN image_url TEXT")
+        # Upsert (not INSERT OR IGNORE) so new items/photos/prices reach an
+        # existing database on redeploy instead of keeping stale rows.
         conn.executemany(
-            "INSERT OR IGNORE INTO menu_items(id,name,category,price,description,veg,emoji)"
-            " VALUES(?,?,?,?,?,?,?)",
+            "INSERT INTO menu_items(id,name,category,price,description,veg,emoji,image_url)"
+            " VALUES(?,?,?,?,?,?,?,?)"
+            " ON CONFLICT(id) DO UPDATE SET name=excluded.name, category=excluded.category,"
+            " price=excluded.price, description=excluded.description, veg=excluded.veg,"
+            " emoji=excluded.emoji, image_url=excluded.image_url, available=1",
             MENU_ITEMS,
         )
         # Seed a restaurant/admin account for the demo (change via env vars).

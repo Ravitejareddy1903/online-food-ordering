@@ -24,7 +24,13 @@
   .chip.on{background:var(--orange);color:#fff}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
   .card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-  .emoji{font-size:40px}.price{font-weight:800;color:var(--orange);font-size:18px}
+  .emoji{font-size:40px}
+  .food-photo{width:calc(100% + 32px);height:170px;object-fit:cover;border-radius:14px 14px 0 0;margin:-16px -16px 12px;display:block;background:#ffedd5}
+  .photo-fallback{height:170px;margin:-16px -16px 12px;border-radius:14px 14px 0 0;background:#ffedd5;display:flex;align-items:center;justify-content:center;font-size:64px}
+  .live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);margin-right:6px;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{opacity:1}50%{opacity:.3}100%{opacity:1}}
+  .track-big .step{font-size:13px;min-width:110px;padding:10px 4px}
+  .order-pick{cursor:pointer} .order-pick.on{outline:2px solid var(--orange)}.price{font-weight:800;color:var(--orange);font-size:18px}
   .veg{color:var(--green);font-weight:700;font-size:12px}.nonveg{color:var(--red);font-weight:700;font-size:12px}
   .muted{color:var(--muted);font-size:14px}
   .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -50,6 +56,7 @@
     <button class="ghost small" onclick="show('menu')">Menu</button>
     <button class="ghost small" onclick="show('cart')">Cart <span class="badge" id="cartCount">0</span></button>
     <button class="ghost small" onclick="show('orders')">My Orders</button>
+    <button class="ghost small" onclick="show('track')">📍 Track Order</button>
     <button class="ghost small" onclick="show('notes')">Notifications</button>
     <button class="ghost small" id="adminBtn" style="display:none" onclick="show('admin')">Restaurant</button>
     <button class="small" id="authBtn" onclick="show('auth')">Login</button>
@@ -93,6 +100,9 @@
   </div></section>
 
   <section id="orders"><h2>My orders</h2><div id="ordersBody">Login to see your orders.</div></section>
+  <section id="track"><h2>📍 Track your order</h2>
+    <p class="muted" id="trackHint">Live status — refreshes automatically every 5 seconds.</p>
+    <div id="trackList"></div><div id="trackBody">Login to track your orders.</div></section>
   <section id="notes"><h2>Notifications</h2><div id="notesBody">Login to see notifications.</div></section>
   <section id="admin"><h2>Restaurant / admin — all orders</h2>
     <p class="muted">Advance each order: accept → preparing → ready → out for delivery → delivered.</p>
@@ -101,13 +111,15 @@
 <footer>Built by CHITTEM REDDY RAVI TEJA REDDY · URK24CS6015 · Payments are simulated for this college demo.</footer>
 <div class="toast" id="toast"></div>
 <script>
-let token=localStorage.getItem('token')||'', user=null, mode='login', menuItems=[];
+let token=localStorage.getItem('token')||'', user=null, mode='login', menuItems=[], trackTimer=null, trackOrderId=null;
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
 async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}});
   const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'Something went wrong'); return d}
 function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
-  if(id==='cart')loadCart(); if(id==='orders')loadOrders(); if(id==='notes')loadNotes(); if(id==='admin')loadAdmin();}
+  if(id!=='track')stopTracking();
+  if(id==='cart')loadCart(); if(id==='orders')loadOrders(); if(id==='track')loadTrack();
+  if(id==='notes')loadNotes(); if(id==='admin')loadAdmin();}
 function toggleAuth(e){e.preventDefault();mode=mode==='login'?'register':'login';
   $('authTitle').textContent=mode==='login'?'Login':'Create account';
   $('nameRow').style.display=mode==='register'?'block':'none';
@@ -123,7 +135,7 @@ function paintUser(){$('authBtn').textContent=user?('Logout ('+user.name.split('
   $('authBtn').onclick=user?logout:()=>show('auth');
   $('adminBtn').style.display=user&&user.role==='admin'?'':'none';}
 async function logout(){try{await api('/api/auth/logout',{method:'POST'})}catch(e){}
-  token='';user=null;localStorage.removeItem('token');paintUser();$('cartCount').textContent=0;toast('Logged out');show('menu')}
+  token='';user=null;trackOrderId=null;stopTracking();localStorage.removeItem('token');paintUser();$('cartCount').textContent=0;toast('Logged out');show('menu')}
 async function loadMenu(){menuItems=await api('/api/menu');
   const cats=['All',...new Set(menuItems.map(i=>i.category))];
   $('chips').innerHTML=cats.map((c,i)=>`<span class="chip ${i?'':'on'}" onclick="filterMenu('${c}',this)">${c}</span>`).join('');
@@ -131,7 +143,9 @@ async function loadMenu(){menuItems=await api('/api/menu');
 function filterMenu(c,el){document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));el.classList.add('on');
   renderMenu(c==='All'?menuItems:menuItems.filter(i=>i.category===c))}
 function renderMenu(items){$('menuGrid').innerHTML=items.map(i=>`<div class="card">
-  <div class="emoji">${i.emoji||'🍽️'}</div><div class="row"><b>${i.name}</b><span class="price">₹${i.price}</span></div>
+  ${i.image_url?`<img class="food-photo" src="${i.image_url}" alt="${i.name}" loading="lazy"
+    onerror="this.outerHTML='<div class=\'photo-fallback\'>${i.emoji||'🍽️'}</div>'">`
+    :`<div class="photo-fallback">${i.emoji||'🍽️'}</div>`}<div class="row"><b>${i.name}</b><span class="price">₹${i.price}</span></div>
   <div class="${i.veg?'veg':'nonveg'}">${i.veg?'● VEG':'● NON-VEG'}</div>
   <p class="muted">${i.description||''}<br>${i.category}</p>
   <button style="width:100%" onclick="add(${i.id})">Add to cart</button></div>`).join('')||'No items.'}
@@ -152,7 +166,7 @@ async function loadCart(){if(!user){$('cartBody').textContent='Login to see your
 async function setQty(id,q){await api('/api/cart/set',{method:'POST',body:JSON.stringify({item_id:id,quantity:q})});loadCart()}
 async function checkout(){try{const d=await api('/api/checkout',{method:'POST',body:JSON.stringify({
   address:$('address').value,payment_success:$('payResult').value==='true'})});
-  toast('Order #'+d.order.order_id+' placed!');$('cartCount').textContent=0;show('orders');
+  toast('Order #'+d.order.order_id+' placed!');$('cartCount').textContent=0;trackOrderId=d.order.order_id;show('track');
  }catch(e){toast(e.message);loadCart()}}
 function track(o){if(!o.flow.includes(o.status))return `<p><b>${o.status_label}</b></p>`;
   const idx=o.flow.indexOf(o.status),labels={placed:'Placed',accepted:'Accepted',preparing:'Preparing',ready:'Ready',out_for_delivery:'Out for delivery',delivered:'Delivered'};
@@ -161,12 +175,37 @@ function orderCard(o,admin){return `<div class="card" style="margin-bottom:12px"
   <div class="row"><b>Order #${o.order_id}</b><span class="price">₹${o.total}</span></div>
   <div class="muted">${o.customer} · ${o.address}<br>${new Date(o.created_at).toLocaleString()}${o.driver?' · Driver: '+o.driver:''}</div>
   <p>${o.items.map(i=>`${i.name} × ${i.quantity}`).join(', ')}</p>${track(o)}
+  ${!admin?`<button class="small" onclick="trackOrderId=${o.order_id};show('track')">📍 Track live</button>`:''}
   ${admin&&o.flow.includes(o.status)&&o.status!=='delivered'?`<button class="small" onclick="advance(${o.order_id})">Advance → next stage</button>
    ${o.status==='placed'?`<button class="ghost small" onclick="advance(${o.order_id},'reject')">Reject</button>`:''}`:''}
   </div>`}
 async function loadOrders(){if(!user){$('ordersBody').textContent='Login to see your orders.';return}
   const o=await api('/api/orders');
   $('ordersBody').innerHTML=o.length?o.map(x=>orderCard(x,false)).join(''):'No orders yet.'}
+function stopTracking(){if(trackTimer){clearInterval(trackTimer);trackTimer=null}}
+async function loadTrack(){if(!user){$('trackBody').textContent='Login to track your orders.';$('trackList').innerHTML='';return}
+  await refreshTrack(true);
+  stopTracking();
+  trackTimer=setInterval(()=>refreshTrack(false),5000);}
+async function refreshTrack(first){try{const orders=await api('/api/orders');
+  if(!orders.length){$('trackList').innerHTML='';$('trackBody').innerHTML='No orders yet. <a href="#" onclick="show(\'menu\');return false">Browse menu</a>';stopTracking();return}
+  if(!trackOrderId||!orders.some(o=>o.order_id===trackOrderId))trackOrderId=orders[0].order_id;
+  $('trackList').innerHTML='<div class="chips">'+orders.map(o=>
+    `<span class="chip ${o.order_id===trackOrderId?'on':''}" onclick="pickTrack(${o.order_id})">Order #${o.order_id} · ${o.status_label}</span>`).join('')+'</div>';
+  const o=orders.find(x=>x.order_id===trackOrderId), done=['delivered','rejected','payment_failed'].includes(o.status);
+  $('trackHint').innerHTML=done?`Order #${o.order_id} — ${o.status_label}.`
+    :`<span class="live-dot"></span>Live — auto-refreshing every 5 seconds. Last checked ${new Date().toLocaleTimeString()}.`;
+  $('trackBody').innerHTML=`<div class="card track-big">
+    <div class="row"><b style="font-size:20px">Order #${o.order_id}</b><span class="price">₹${o.total}</span></div>
+    <p style="font-size:18px;margin:8px 0"><b>${o.status_label}</b></p>${track(o)}
+    <p>${o.items.map(i=>`${i.name} × ${i.quantity}`).join('<br>')}</p>
+    <div class="muted">Deliver to: ${o.address}<br>
+    ${o.driver?'🛵 Driver: <b>'+o.driver+'</b><br>':'Driver will be assigned when your order is out for delivery.<br>'}
+    Placed: ${new Date(o.created_at).toLocaleString()}<br>
+    Last updated: ${new Date(o.updated_at).toLocaleString()}</div></div>`;
+  if(done)stopTracking();
+ }catch(e){if(first)toast(e.message)}}
+function pickTrack(id){trackOrderId=id;loadTrack()}
 async function loadNotes(){if(!user){$('notesBody').textContent='Login to see notifications.';return}
   const n=await api('/api/notifications');
   $('notesBody').innerHTML=n.length?n.map(x=>`<div class="card" style="margin-bottom:10px">🔔 ${x.message}

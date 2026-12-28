@@ -42,8 +42,9 @@ r = requests.post(f"{BASE}/api/auth/login",
 check("login", r.status_code == 200 and r.json()["user"]["email"] == email)
 
 menu = requests.get(f"{BASE}/api/menu", timeout=10).json()
-check("menu has >=12 items in categories",
-      len(menu) >= 12 and len({i["category"] for i in menu}) >= 5,
+check("menu has 28 items in 10 categories, all with photos",
+      len(menu) == 28 and len({i["category"] for i in menu}) == 10
+      and all(i.get("image_url") for i in menu),
       f"{len(menu)} items, categories={sorted({i['category'] for i in menu})}")
 
 requests.post(f"{BASE}/api/cart", json={"item_id": 1, "quantity": 2}, headers=H, timeout=10)
