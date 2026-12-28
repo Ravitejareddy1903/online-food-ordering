@@ -7,7 +7,17 @@ services:
     startCommand: python run_all.py
     healthCheckPath: /health
     envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: online-food-ordering-db
+          property: connectionString
       - key: ADMIN_EMAIL
         value: chittemreddy@karunya.edu.in
       - key: ADMIN_PASSWORD_HASH
         value: "scrypt:32768:8:1$z4qRdeITK4ioejqW$455a5e76bf4fd01374a38fc2a9e63fdf25eec5a3fc3736b36fbdd435d8c58916daa569cf8de3f218fc993156eab1b75e8af286480bddd1e0d22413099ac392e2"
+
+databases:
+  - name: online-food-ordering-db
+    plan: free
+    databaseName: online_food_ordering
+    user: online_food_ordering

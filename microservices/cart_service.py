@@ -48,7 +48,7 @@ def add_item():
             return jsonify({"error": "Menu item not found"}), 404
         conn.execute(
             "INSERT INTO cart_items(user_id,item_id,quantity) VALUES(?,?,?)"
-            " ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=quantity+excluded.quantity",
+            " ON CONFLICT(user_id,item_id) DO UPDATE SET quantity=cart_items.quantity+excluded.quantity",
             (user_id, item_id, quantity),
         )
         return jsonify({"message": "Added to cart", "cart": cart_view(conn, user_id)})

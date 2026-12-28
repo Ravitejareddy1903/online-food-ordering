@@ -42,6 +42,12 @@
   .step.done{border-color:var(--orange);color:var(--dark);font-weight:700}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 20px;border-radius:999px;display:none;z-index:20;max-width:92vw;text-align:center}
   .badge{background:var(--orange);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  .stat{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .stat b{font-size:26px;color:var(--orange);display:block}
+  .bar-row{display:grid;grid-template-columns:140px 1fr 34px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+  .bar{background:#ffedd5;border-radius:999px;height:16px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#f97316,#ea580c);border-radius:999px}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px}
   .arch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
   .arch div{background:#fff;border:1px dashed #fdba74;border-radius:12px;padding:12px;text-align:center;font-size:14px}
@@ -106,6 +112,7 @@
   <section id="notes"><h2>Notifications</h2><div id="notesBody">Login to see notifications.</div></section>
   <section id="admin"><h2>Restaurant / admin — all orders</h2>
     <p class="muted">Advance each order: accept → preparing → ready → out for delivery → delivered.</p>
+    <div id="adminStats"></div>
     <div id="adminBody"></div></section>
 </main>
 <footer>Built by CHITTEM REDDY RAVI TEJA REDDY · URK24CS6015 · Payments are simulated for this college demo.</footer>
@@ -210,7 +217,27 @@ async function loadNotes(){if(!user){$('notesBody').textContent='Login to see no
   const n=await api('/api/notifications');
   $('notesBody').innerHTML=n.length?n.map(x=>`<div class="card" style="margin-bottom:10px">🔔 ${x.message}
     <div class="muted">${new Date(x.created_at).toLocaleString()}</div></div>`).join(''):'No notifications yet.'}
+function adminStats(o){
+  const today=new Date().toDateString();
+  const paid=o.filter(x=>x.status!=='payment_failed'&&x.status!=='rejected');
+  const counts={};
+  paid.forEach(x=>x.items.forEach(i=>counts[i.name]=(counts[i.name]||0)+i.quantity));
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=top.length?top[0][1]:1;
+  const card=(v,l)=>`<div class="stat"><b>${v}</b><span class="muted">${l}</span></div>`;
+  return `<div class="stats">
+    ${card(o.filter(x=>new Date(x.created_at).toDateString()===today).length,'Orders today')}
+    ${card(o.length,'Total orders')}
+    ${card('₹'+paid.reduce((s,x)=>s+x.total,0).toLocaleString('en-IN'),'Revenue (simulated)')}
+    ${card(o.filter(x=>x.status==='delivered').length,'Delivered')}
+    ${card(o.filter(x=>['placed','accepted','preparing','ready','out_for_delivery'].includes(x.status)).length,'In progress')}
+  </div>
+  ${top.length?`<div class="card" style="margin-bottom:14px"><b>Top items</b>
+    ${top.map(([n,c])=>`<div class="bar-row"><span>${n}</span>
+      <span class="bar"><i style="width:${Math.round(c/max*100)}%"></i></span><b>${c}</b></div>`).join('')}
+  </div>`:''}`}
 async function loadAdmin(){try{const o=await api('/api/admin/orders');
+  $('adminStats').innerHTML=adminStats(o);
   $('adminBody').innerHTML=o.length?o.map(x=>orderCard(x,true)).join(''):'No orders yet.'}catch(e){toast(e.message)}}
 async function advance(id,action){try{await api(`/api/admin/orders/${id}/advance`,
   {method:'POST',body:JSON.stringify({action:action||'advance'})});loadAdmin()}catch(e){toast(e.message)}}

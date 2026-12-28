@@ -1,19 +1,26 @@
-"""Shared SQLite storage for the single-container demo deployment.
+"""Shared storage: Postgres in production, SQLite locally.
 
-Each microservice owns its own tables logically. They share one SQLite file
-only because Render's free tier runs this whole project as one web service;
-in a real multi-host deployment each service would have its own database.
-Note: on Render free tier the filesystem is ephemeral, so data resets on
-redeploy/restart. That is fine for a college demo.
+Each microservice owns its own tables logically; they share one database
+only because Render's free tier runs this whole project as one web service.
+When DATABASE_URL is set (Render Postgres via Blueprint) data persists
+across redeploys/restarts. Without it, a local SQLite file is used, so
+`python run_all.py` works with zero setup.
+Services write plain SQL with `?` placeholders either way; the wrapper
+below translates for Postgres (%s placeholders, RETURNING id).
 """
 import os
+import re
 import sqlite3
 import threading
 from datetime import datetime, timezone
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "data", "app.db"))
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+IS_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 _lock = threading.Lock()
+# Tables whose INSERTs need the new id back (cur.lastrowid in services).
+_ID_TABLES = ("users", "orders", "payments", "notifications")
 
 MENU_ITEMS = [
     # id, name, category, price (INR), description, veg, emoji, image_url (Unsplash)
@@ -92,21 +99,104 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+class _Cursor:
+    """Minimal cursor: fetchone/fetchall + lastrowid, both backends."""
+
+    def __init__(self, cur, lastrowid=None):
+        self._cur = cur
+        self.lastrowid = lastrowid if lastrowid is not None else getattr(cur, "lastrowid", None)
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+    def __iter__(self):
+        return iter(self._cur.fetchall())
+
+
+class _Conn:
+    """Connection wrapper so services use one SQL dialect (`?` placeholders).
+
+    Postgres: `?` -> `%s`, INSERTs into id tables get `RETURNING id` so
+    `cur.lastrowid` works. SQLite: passed through unchanged.
+    Use as `with db() as conn:` — commits on success, rolls back on error,
+    always closes.
+    """
+
+    def __init__(self, raw):
+        self._raw = raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, *_):
+        try:
+            if exc_type is None:
+                self._raw.commit()
+            else:
+                self._raw.rollback()
+        finally:
+            self._raw.close()
+        return False
+
+    def execute(self, sql, params=()):
+        if not IS_PG:
+            return _Cursor(self._raw.execute(sql, params))
+        pg_sql = sql.replace("?", "%s")
+        cur = self._raw.cursor()
+        m = re.match(r"\s*INSERT\s+INTO\s+(\w+)", pg_sql, re.I)
+        if m and m.group(1).lower() in _ID_TABLES and "RETURNING" not in pg_sql.upper():
+            cur.execute(pg_sql.rstrip().rstrip(";") + " RETURNING id", params)
+            row = cur.fetchone()
+            return _Cursor(cur, lastrowid=row["id"] if row else None)
+        cur.execute(pg_sql, params)
+        return _Cursor(cur)
+
+    def executemany(self, sql, seq):
+        if not IS_PG:
+            return _Cursor(self._raw.executemany(sql, seq))
+        cur = self._raw.cursor()
+        cur.executemany(sql.replace("?", "%s"), seq)
+        return _Cursor(cur)
+
+    def executescript(self, script):
+        if not IS_PG:
+            return _Cursor(self._raw.executescript(script))
+        cur = self._raw.cursor()
+        for stmt in script.split(";"):
+            if stmt.strip():
+                cur.execute(stmt)
+        return _Cursor(cur)
+
+
 def db():
+    if IS_PG:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        return _Conn(psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10))
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
-    return conn
+    return _Conn(conn)
 
 
 def init_db():
+    # SERIAL on Postgres, AUTOINCREMENT on SQLite; rest of DDL is shared.
+    auto_id = "SERIAL PRIMARY KEY" if IS_PG else "INTEGER PRIMARY KEY AUTOINCREMENT"
     with _lock, db() as conn:
+        if IS_PG:
+            # All 8 services call init_db() at startup; serialize them so
+            # concurrent CREATE TABLE / upserts cannot race on Postgres.
+            conn.execute("SELECT pg_advisory_xact_lock(727272)")
         conn.executescript(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS users(
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {auto_id},
                 name TEXT NOT NULL,
                 email TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
@@ -124,27 +214,33 @@ def init_db():
                 user_id INTEGER NOT NULL, item_id INTEGER NOT NULL, quantity INTEGER NOT NULL,
                 PRIMARY KEY(user_id, item_id));
             CREATE TABLE IF NOT EXISTS orders(
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {auto_id},
                 user_id INTEGER NOT NULL, customer TEXT NOT NULL, address TEXT NOT NULL,
                 items_json TEXT NOT NULL, total INTEGER NOT NULL,
                 status TEXT NOT NULL DEFAULT 'placed',
                 driver TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS payments(
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {auto_id},
                 order_id INTEGER NOT NULL, amount INTEGER NOT NULL,
                 status TEXT NOT NULL, simulated INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS notifications(
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {auto_id},
                 user_id INTEGER, customer TEXT, message TEXT NOT NULL, created_at TEXT NOT NULL);
             """
         )
-        # Migrate DBs created before image_url existed (e.g. live Render DB).
-        cols = {r["name"] for r in conn.execute("PRAGMA table_info(menu_items)")}
+        # Migrate DBs created before image_url existed (e.g. old local DB).
+        if IS_PG:
+            cols = {r["column_name"] for r in conn.execute(
+                "SELECT column_name FROM information_schema.columns"
+                " WHERE table_name='menu_items'")}
+        else:
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(menu_items)")}
         if "image_url" not in cols:
             conn.execute("ALTER TABLE menu_items ADD COLUMN image_url TEXT")
         # Upsert (not INSERT OR IGNORE) so new items/photos/prices reach an
         # existing database on redeploy instead of keeping stale rows.
+        # ON CONFLICT ... excluded.* works the same on SQLite and Postgres.
         conn.executemany(
             "INSERT INTO menu_items(id,name,category,price,description,veg,emoji,image_url)"
             " VALUES(?,?,?,?,?,?,?,?)"

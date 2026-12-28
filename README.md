@@ -1,7 +1,7 @@
 # Online Food Ordering System — by Ravi
 
 Full-stack-feeling college project: **8 Flask microservices + API gateway**,
-a mobile-friendly web UI, user accounts, persistent SQLite storage, cart,
+a mobile-friendly web UI, user accounts, persistent storage (Render Postgres in production, SQLite locally), cart,
 checkout, a live order-tracking page, a restaurant/admin view, and notifications.
 
 > 💳 **Payments are SIMULATED** (success/failure switch in the UI).
@@ -31,9 +31,17 @@ Browser ──► API Gateway (public, $PORT) ──► User service        127.
 ```
 
 - `microservices/` — the full project above. Each service owns its tables
-  logically; they share one SQLite file (`data/app.db`) only because Render's
-  free tier runs everything as **one** web service. In a real multi-host
-  deployment each service would have its own database.
+  logically; they share one database only because Render's free tier runs
+  everything as **one** web service. In a real multi-host deployment each
+  service would have its own database.
+- **Database:** if `DATABASE_URL` is set, the app uses **Postgres**
+  (psycopg) — on Render this comes from the free Render Postgres database
+  declared in `render.yaml`, so users/orders **survive redeploys and
+  restarts**. Without `DATABASE_URL` it falls back to a local SQLite file
+  (`data/app.db`), so local runs need zero setup. Services write one SQL
+  dialect (`?` placeholders); `microservices/common.py` translates for
+  Postgres. Existing SQLite data does **not** migrate automatically — a
+  fresh Postgres database seeds the menu + admin account on first start.
 - `monolithic/` — the original single-file version, kept for comparison
   (monolithic vs microservices is a good viva talking point).
 
@@ -45,7 +53,8 @@ a dedicated Track Order page auto-refreshing live status every 5 seconds
 (stepper, driver, address, items, total, last-updated; checkout lands
 straight on it), status flow `placed → accepted → preparing → ready → out for delivery →
 delivered` (plus rejected / payment_failed), restaurant/admin view to
-accept and advance orders, per-user notifications list.
+accept and advance orders with a dashboard (orders today, total orders,
+simulated revenue, delivered/in-progress counts, top-items bar chart), per-user notifications list.
 
 **Restaurant/admin login:** set via `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` env vars (see `render.yaml`).
 
@@ -74,10 +83,12 @@ You need a free Render account (sign up with GitHub or email at
 ### Option A — Blueprint (uses `render.yaml`, easiest)
 1. Push this folder to a GitHub repo.
 2. Render Dashboard → **New +** → **Blueprint** → connect the repo.
-3. Render reads `render.yaml`: free Python web service,
-   build `pip install -r requirements.txt`, start `python run_all.py`,
-   health check `/health`.
-4. When asked, set `ADMIN_PASSWORD` to something only you know.
+3. Render reads `render.yaml`: free Python web service **plus a free
+   Render Postgres database** (`online-food-ordering-db`), wired in as
+   `DATABASE_URL`. Build `pip install -r requirements.txt`, start
+   `python run_all.py`, health check `/health`.
+4. Admin login comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` in
+   `render.yaml` (hash only, never the plain password).
 5. **Apply** → wait for the build → open your `https://<name>.onrender.com` URL.
 
 ### Option B — Manual web service (no GitHub: use the zip via a repo, or Docker)
@@ -92,9 +103,16 @@ You need a free Render account (sign up with GitHub or email at
 ### Free-tier notes (important for the demo)
 - The service **sleeps after ~15 min idle**; the first visit then takes
   ~30–60 s to wake. Open the link once before your presentation.
-- The filesystem is **ephemeral**: SQLite data (users/orders) **resets on
-  redeploy/restart**. Fine for a demo; for permanent data use a hosted
-  Postgres (e.g. Render/Neon free tier) — that is the natural next upgrade.
+- Data now lives in **Render Postgres**, so users/orders **persist across
+  redeploys and restarts** (the web service filesystem itself is still
+  ephemeral, but nothing important is stored on it).
+- ⚠️ **Free Render Postgres expires 30 days after creation** (1 GB, no
+  backups, one free database per workspace). After expiry there is a
+  14-day grace period to upgrade to a paid plan, then Render deletes the
+  database and its data; Render emails warnings before both deadlines.
+  Before the 30 days are up, either upgrade the database or move
+  `DATABASE_URL` to another Postgres (e.g. Neon free tier) — the app code
+  needs no change. See https://render.com/docs/free
 - Only the gateway port is public; the 8 internal services stay on
   `127.0.0.1:5001–5008` inside the same container.
 
