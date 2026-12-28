@@ -41,7 +41,7 @@ for svc, _port in SERVICES:
     print(f"started {svc}", flush=True)
 
 # Wait until every internal service answers /health (max ~30s).
-deadline = time.time() + 30
+deadline = time.time() + 120
 for svc, port in SERVICES:
     while True:
         try:
